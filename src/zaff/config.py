@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Optional
@@ -65,7 +66,7 @@ class Config:
 
     def save(self) -> None:
         path = config_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         if self.use_keyring and self.client_id:
             secret_store.save(
                 self.client_id,
@@ -75,11 +76,17 @@ class Config:
             payload = {k: v for k, v in asdict(self).items() if k not in _SECRET_FIELDS}
         else:
             payload = asdict(self)
-        tmp = path.with_suffix(".json.tmp")
-        with tmp.open("w") as f:
-            json.dump(payload, f, indent=2)
-        tmp.chmod(0o600)
-        tmp.replace(path)
+        # mkstemp creates the file readable by its owner only, so the tokens are
+        # never on disk under the umask's looser permissions, even for a moment.
+        # Its random name also means a file or link already there is never reused.
+        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix="config.json.", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w") as f:
+                json.dump(payload, f, indent=2)
+            os.replace(tmp, path)
+        except BaseException:
+            os.unlink(tmp)
+            raise
 
     def clear_tokens(self) -> None:
         if self.use_keyring and self.client_id:
