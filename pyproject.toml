@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "zaff"
-version = "0.1.1"
+version = "0.1.2"
 description = "Zaff CLI — your personal knowledge graph from the command line"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [
-    { name = "Nolan Love", email = "nolanlove@yahoo.com" }
+    { name = "Zaff", email = "support@zaff.ai" }
 ]
 keywords = ["zaff", "memory", "knowledge-graph", "mcp", "ai-agents", "cli"]
 classifiers = [
